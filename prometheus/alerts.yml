@@ -1,0 +1,11 @@
+groups:
+- name: canary-alerts
+  rules:
+  - alert: CanaryTooManyFailures
+    expr: rate(canary_failures_total[30s]) > 0.3
+    for: 20s
+    labels:
+      severity: critical
+    annotations:
+      summary: "Canary version is failing"
+      description: "app-v2 failure rate too high"

@@ -1,0 +1,61 @@
+version: "3.9"
+
+services:
+  app_v1:
+    build: ./app-v1
+    container_name: app-v1
+    ports:
+      - "8001:8000"
+    networks:
+      - canary_net
+
+  app_v2:
+    build: ./app-v2
+    container_name: app-v2
+    ports:
+      - "8002:8000"
+    networks:
+      - canary_net
+
+  nginx:
+    image: nginx:latest
+    container_name: nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app_v1
+      - app_v2
+    networks:
+      - canary_net
+
+
+  prometheus:
+    image: prom/prometheus
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml
+    networks:
+      - canary_net
+
+  rollback:
+    image: alpine
+    container_name: rollback
+    depends_on:
+      - prometheus
+      - nginx
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+    command: >
+      sh -c "apk add --no-cache curl && sh /etc/nginx/conf.d/rollback.sh"
+    networks:
+      - canary_net
+    
+
+networks:
+  canary_net:
+    driver: bridge
